@@ -1,0 +1,159 @@
+program kalkulator;
+#include( "stdlib.hhf" );
+
+static
+    a:       int32;
+    b:       int32;
+    y:       int32;     // |b| - licznik do potegowania
+    wynik:   int32;
+    reszta:  int32;
+    temp:    int32;
+    wybor:   int32;
+    ok:      boolean;
+
+begin kalkulator;
+
+    forever
+        stdout.put( nl, "1-dodawanie 2-odejmowanie 3-mnozenie 4-dzielenie", nl );
+        stdout.put( "5-potegowanie 6-pierwiastkowanie 0-koniec", nl );
+
+        // ===== WYBOR OPERACJI =====
+        mov( false, ok );
+        repeat
+            try
+                stdout.put( "Wybor: " );
+                stdin.flushInput();
+                stdin.get( wybor );
+                mov( true, ok );
+              exception( ex.ConversionError )
+                stdout.put( "To nie jest liczba!", nl );
+              exception( ex.ValueOutOfRange )
+                stdout.put( "Liczba poza zakresem!", nl );
+            endtry;
+        until( ok );
+
+        breakif( wybor = 0 );
+
+        // ===== WCZYTANIE LICZB =====
+        // przy pierwiastkowaniu potrzebne jest tylko a
+        mov( false, ok );
+        repeat
+            try
+                stdout.put( "Podaj a: " );
+                stdin.flushInput();
+                stdin.get( a );
+                if( wybor <> 6 ) then
+                    stdout.put( "Podaj b: " );
+                    stdin.flushInput();
+                    stdin.get( b );
+                endif;
+                mov( true, ok );
+              exception( ex.ConversionError )
+                stdout.put( "To nie jest liczba! Podaj dane jeszcze raz.", nl );
+              exception( ex.ValueOutOfRange )
+                stdout.put( "Liczba poza zakresem! Podaj dane jeszcze raz.", nl );
+            endtry;
+        until( ok );
+
+        if( wybor = 1 ) then
+            // ===== DODAWANIE =====
+            mov( a, eax );
+            add( b, eax );
+            mov( eax, wynik );
+            stdout.put( a, " + ", b, " = ", wynik, nl );
+
+        elseif( wybor = 2 ) then
+            // ===== ODEJMOWANIE =====
+            mov( a, eax );
+            sub( b, eax );
+            mov( eax, wynik );
+            stdout.put( a, " - ", b, " = ", wynik, nl );
+
+        elseif( wybor = 3 ) then
+            // ===== MNOZENIE =====
+            mov( a, eax );
+            intmul( b, eax );           // EAX = a * b
+            mov( eax, wynik );
+            stdout.put( a, " * ", b, " = ", wynik, nl );
+
+        elseif( wybor = 4 ) then
+            // ===== DZIELENIE =====
+            if( b = 0 ) then
+                stdout.put( "Nie mozna dzielic przez zero!", nl );
+            else
+                mov( a, eax );
+                cdq();                  // EAX -> EDX:EAX (rozszerzenie znakiem)
+                idiv( b );              // EAX = iloraz, EDX = reszta
+                mov( eax, wynik );
+                mov( edx, reszta );
+                stdout.put( a, " / ", b, " = ", wynik, " reszta ", reszta, nl );
+            endif;
+
+        elseif( wybor = 5 ) then
+            // ===== POTEGOWANIE: mnozymy przez a |b| razy =====
+            mov( b, eax );
+            if( b < 0 ) then
+                neg( eax );             // wykladnik ujemny -> |b|
+            endif;
+            mov( eax, y );
+
+            mov( 1, wynik );
+            while( y > 0 ) do
+                mov( wynik, eax );
+                intmul( a, eax );       // wynik = wynik * a
+                mov( eax, wynik );
+                dec( y );
+            endwhile;
+
+            if( b >= 0 ) then
+                stdout.put( a, " ^ ", b, " = ", wynik, nl );
+            elseif( wynik = 0 ) then
+                stdout.put( "Nie mozna: 0 do potegi ujemnej!", nl );
+            elseif( wynik < 0 ) then
+                neg( wynik );
+                stdout.put( a, " ^ ", b, " = -1/", wynik, nl );
+            else
+                stdout.put( a, " ^ ", b, " = 1/", wynik, nl );
+            endif;
+
+        elseif( wybor = 6 ) then
+            // ===== PIERWIASTKOWANIE (kwadratowe) =====
+            if( a < 0 ) then
+                stdout.put( "Nie mozna: pierwiastek z liczby ujemnej!", nl );
+            else
+                // szukamy najwiekszego k, dla ktorego k*k <= a
+                mov( 0, wynik );
+                forever
+                    mov( wynik, eax );
+                    inc( eax );             // EAX = k + 1
+                    intmul( eax, eax );     // EAX = (k+1)^2
+                    mov( a, ebx );
+                    sub( eax, ebx );        // EBX = a - (k+1)^2
+                    mov( ebx, temp );
+                    breakif( temp < 0 );    // (k+1)^2 > a -> k to wynik
+                    inc( wynik );
+                endfor;
+
+                // reszta = a - k*k
+                mov( wynik, eax );
+                intmul( eax, eax );
+                mov( a, ebx );
+                sub( eax, ebx );
+                mov( ebx, reszta );
+
+                if( reszta = 0 ) then
+                    stdout.put( "pierwiastek z ", a, " = ", wynik, nl );
+                else
+                    stdout.put( "pierwiastek z ", a, " = ", wynik,
+                                " (nie jest calkowity, reszta ", reszta, ")", nl );
+                endif;
+            endif;
+
+        else
+            stdout.put( "Nie ma takiej opcji!", nl );
+        endif;
+    endfor;
+
+    stdout.put( "Koniec programu.", nl );
+
+end kalkulator;
