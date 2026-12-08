@@ -1,0 +1,162 @@
+program kalkulator;
+#include( "stdlib.hhf" );
+
+static
+    a:       int32;
+    b:       int32;
+    x:       int32;     // |a|
+    y:       int32;     // |b|
+    wynik:   int32;
+    temp:    int32;
+    licznik: int32;
+    wybor:   int32;
+    ok:      boolean;
+
+begin kalkulator;
+
+    forever
+        stdout.put( nl, "1-dodawanie 2-odejmowanie 3-mnozenie 4-dzielenie 5-potegowanie 0-koniec", nl );
+
+        // ===== WYBOR OPERACJI =====
+        mov( false, ok );
+        repeat
+            try
+                stdout.put( "Wybor: " );
+                stdin.flushInput();
+                stdin.get( wybor );
+                mov( true, ok );
+              exception( ex.ConversionError )
+                stdout.put( "To nie jest liczba!", nl );
+              exception( ex.ValueOutOfRange )
+                stdout.put( "Liczba poza zakresem!", nl );
+            endtry;
+        until( ok );
+
+        breakif( wybor = 0 );
+
+        // ===== WCZYTANIE LICZB a i b =====
+        mov( false, ok );
+        repeat
+            try
+                stdout.put( "Podaj a: " );
+                stdin.flushInput();
+                stdin.get( a );
+                stdout.put( "Podaj b: " );
+                stdin.flushInput();
+                stdin.get( b );
+                mov( true, ok );
+              exception( ex.ConversionError )
+                stdout.put( "To nie jest liczba! Podaj obie jeszcze raz.", nl );
+              exception( ex.ValueOutOfRange )
+                stdout.put( "Liczba poza zakresem! Podaj obie jeszcze raz.", nl );
+            endtry;
+        until( ok );
+
+        // x = |a|
+        mov( a, eax );
+        if( a < 0 ) then
+            neg( eax );
+        endif;
+        mov( eax, x );
+
+        // y = |b|
+        mov( b, eax );
+        if( b < 0 ) then
+            neg( eax );
+        endif;
+        mov( eax, y );
+
+        if( wybor = 1 ) then
+            // ===== DODAWANIE =====
+            mov( a, eax );
+            add( b, eax );
+            mov( eax, wynik );
+            stdout.put( a, " + ", b, " = ", wynik, nl );
+
+        elseif( wybor = 2 ) then
+            // ===== ODEJMOWANIE =====
+            mov( a, eax );
+            sub( b, eax );
+            mov( eax, wynik );
+            stdout.put( a, " - ", b, " = ", wynik, nl );
+
+        elseif( wybor = 3 ) then
+            // ===== MNOZENIE: dodajemy a do wyniku |b| razy =====
+            mov( 0, wynik );
+            while( y > 0 ) do
+                mov( wynik, eax );
+                add( a, eax );
+                mov( eax, wynik );
+                dec( y );
+            endwhile;
+            if( b < 0 ) then
+                neg( wynik );
+            endif;
+            stdout.put( a, " * ", b, " = ", wynik, nl );
+
+        elseif( wybor = 4 ) then
+            // ===== DZIELENIE: odejmujemy |b| od |a| ile sie da =====
+            if( b = 0 ) then
+                stdout.put( "Nie mozna dzielic przez zero!", nl );
+            else
+                mov( 0, wynik );
+                forever
+                    mov( x, eax );
+                    sub( y, eax );
+                    mov( eax, temp );
+                    breakif( temp < 0 );
+                    mov( eax, x );
+                    inc( wynik );
+                endfor;
+                // x to teraz reszta
+                if( a < 0 ) then
+                    neg( wynik );
+                    neg( x );
+                endif;
+                if( b < 0 ) then
+                    neg( wynik );
+                endif;
+                stdout.put( a, " / ", b, " = ", wynik, " reszta ", x, nl );
+            endif;
+
+        elseif( wybor = 5 ) then
+            // ===== POTEGOWANIE: mnozymy wynik przez a |b| razy =====
+            mov( 1, wynik );
+            while( y > 0 ) do
+                // temp = wynik * a  (wynik dodany |a| razy)
+                mov( 0, temp );
+                mov( x, eax );
+                mov( eax, licznik );
+                while( licznik > 0 ) do
+                    mov( temp, eax );
+                    add( wynik, eax );
+                    mov( eax, temp );
+                    dec( licznik );
+                endwhile;
+                if( a < 0 ) then
+                    neg( temp );
+                endif;
+                mov( temp, eax );
+                mov( eax, wynik );
+                dec( y );
+            endwhile;
+
+            if( b >= 0 ) then
+                stdout.put( a, " ^ ", b, " = ", wynik, nl );
+            elseif( wynik = 0 ) then
+                stdout.put( "Nie mozna: 0 do potegi ujemnej!", nl );
+            elseif( wynik < 0 ) then
+                neg( wynik );
+                stdout.put( a, " ^ ", b, " = -1/", wynik, nl );
+            else
+                stdout.put( a, " ^ ", b, " = 1/", wynik, nl );
+            endif;
+
+        else
+            stdout.put( "Nie ma takiej opcji!", nl );
+        endif;
+    endfor;
+
+    stdout.put( "Koniec programu.", nl );
+
+end kalkulator;
